@@ -6,7 +6,10 @@
 <title>ContentTrack — Social Media Manager</title>
 <meta name="description" content="Plan, schedule, and track every post in one place." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>" />
-<link rel="stylesheet" href="styles.css?v=4" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
 
@@ -64,8 +67,27 @@
           <input id="signupPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
         </label>
         <p class="form-error hidden" id="signupError"></p>
-        <button class="btn primary full" type="submit">Create account</button>
+        <button class="btn primary full" type="submit">Send Gmail OTP</button>
         <p class="auth-note">Already have an account? <button class="link-btn" id="goLogin" type="button">Log in</button></p>
+      </form>
+
+
+      <form id="otpForm" class="hidden">
+        <h3 class="otp-title">Check your Gmail</h3>
+        <p class="otp-text">We sent a 6-digit confirmation code to <b id="otpEmail"></b>. Enter it below to finish sign-up.</p>
+        <label>Confirmation code
+          <input id="otpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
+                 placeholder="6-digit code" class="otp-input" />
+        </label>
+        <p class="form-error hidden" id="otpError"></p>
+        <p class="form-success hidden" id="otpSuccess"></p>
+        <button class="btn primary full" type="submit" id="otpVerifyBtn">Verify and create account</button>
+        <p class="auth-note">
+          Did not get the code?
+          <button class="link-btn" id="otpResend" type="button">Resend code</button>
+          <span id="otpTimer"></span>
+        </p>
+        <p class="auth-note"><button class="link-btn" id="otpBack" type="button">Back to sign up</button></p>
       </form>
 
       <p class="auth-foot">Your account and posts are saved in this browser on this device.</p>
@@ -241,6 +263,8 @@
 </div>
 
 <div class="toast hidden" id="toast"></div>
-<script src="app.js?v=4"></script>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<script src="config.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ContentTrack — Social Media Manager</title>
+<meta name="description" content="Track what you uploaded, what is scheduled, and what you are planning next — across Instagram, Facebook, YouTube and more." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236d5cff'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <h1>ContentTrack</h1>
+      <p>Social Media Manager</p>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="importBtn" type="button">Import</button>
+    <button class="btn ghost" id="exportBtn" type="button">Export</button>
+    <button class="btn primary" id="newPostBtn" type="button">+ New Post</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden />
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h2>Kya upload hua, kya scheduled hai,<br />aur kya plan hai — sab ek jagah.</h2>
+      <p>Track every post across Instagram, Facebook, YouTube, LinkedIn, X and TikTok. Your data stays in your browser — no login, no server.</p>
+    </div>
+    <div class="next-up card">
+      <h3>⏭ Next up</h3>
+      <div id="nextUp"></div>
+    </div>
+  </section>
+
+  <section class="stats" id="stats"></section>
+
+  <section class="toolbar card">
+    <div class="views" role="tablist">
+      <button class="view-btn active" data-view="board" type="button">▦ Board</button>
+      <button class="view-btn" data-view="calendar" type="button">▤ Calendar</button>
+      <button class="view-btn" data-view="list" type="button">☰ All Posts</button>
+    </div>
+    <div class="filters">
+      <input id="searchInput" type="search" placeholder="Search title, client, caption…" />
+      <select id="platformFilter">
+        <option value="">All platforms</option>
+        <option>Instagram</option><option>Facebook</option><option>YouTube</option>
+        <option>LinkedIn</option><option>X</option><option>TikTok</option>
+      </select>
+      <select id="clientFilter"><option value="">All clients / brands</option></select>
+      <select id="statusFilter">
+        <option value="">All status</option>
+        <option value="idea">Idea</option><option value="planned">Planned</option>
+        <option value="editing">Editing</option><option value="ready">Ready</option>
+        <option value="scheduled">Scheduled</option><option value="published">Published</option>
+      </select>
+    </div>
+  </section>
+
+  <section id="boardView" class="view"></section>
+
+  <section id="calendarView" class="view hidden">
+    <div class="cal-head card">
+      <button class="btn ghost" id="calPrev" type="button">← Prev</button>
+      <h3 id="calTitle"></h3>
+      <div>
+        <button class="btn ghost" id="calToday" type="button">Today</button>
+        <button class="btn ghost" id="calNext" type="button">Next →</button>
+      </div>
+    </div>
+    <div class="calendar card" id="calendarGrid"></div>
+    <p class="hint">Tip: kisi bhi date par click karo — usi date ke liye new post ban jayega.</p>
+  </section>
+
+  <section id="listView" class="view hidden">
+    <div class="card table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th><th>Title</th><th>Client / Brand</th><th>Platforms</th>
+          <th>Type</th><th>Status</th><th>Link</th><th></th>
+        </tr></thead>
+        <tbody id="listBody"></tbody>
+      </table>
+      <div id="listEmpty" class="empty hidden">No posts match. “+ New Post” se pehla post add karo.</div>
+    </div>
+  </section>
+
+  <footer>
+    <span>ContentTrack by Vikas Kumar Gupta</span>
+    <span>Data saved locally in this browser · Export regularly for backup</span>
+    <button class="link-btn" id="clearSamplesBtn" type="button">Clear sample data</button>
+  </footer>
+</main>
+
+<!-- Add / Edit modal -->
+<div class="modal-backdrop hidden" id="modalBackdrop">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h3 id="modalTitle">New Post</h3>
+      <button class="icon-btn" id="closeModal" type="button" aria-label="Close">✕</button>
+    </div>
+    <form id="postForm">
+      <input type="hidden" id="fId" />
+      <label>Title *
+        <input id="fTitle" required placeholder="e.g. Google Profile Tips — Video 5" />
+      </label>
+      <div class="grid2">
+        <label>Client / Brand
+          <input id="fClient" placeholder="e.g. Magnificent Solution" list="clientList" />
+          <datalist id="clientList"></datalist>
+        </label>
+        <label>Content type
+          <select id="fType">
+            <option>Reel</option><option>Short</option><option>Video</option>
+            <option>Post</option><option>Carousel</option><option>Story</option><option>Live</option>
+          </select>
+        </label>
+      </div>
+      <fieldset>
+        <legend>Platforms</legend>
+        <div class="checks" id="platformChecks"></div>
+      </fieldset>
+      <div class="grid3">
+        <label>Status
+          <select id="fStatus">
+            <option value="idea">💡 Idea</option>
+            <option value="planned">🗓 Planned</option>
+            <option value="editing">✂️ Editing</option>
+            <option value="ready">✅ Ready</option>
+            <option value="scheduled">⏰ Scheduled</option>
+            <option value="published">🚀 Published</option>
+          </select>
+        </label>
+        <label>Date <input id="fDate" type="date" /></label>
+        <label>Time <input id="fTime" type="time" value="17:00" /></label>
+      </div>
+      <label>Caption
+        <textarea id="fCaption" rows="3" placeholder="Caption yaha paste karo…"></textarea>
+      </label>
+      <div class="grid2">
+        <label>Hashtags
+          <input id="fHashtags" placeholder="#LocalSEO #ReelsIndia" />
+        </label>
+        <label>CTA keyword
+          <input id="fCta" placeholder="e.g. GOOGLE" />
+        </label>
+      </div>
+      <label>Published link
+        <input id="fLink" type="url" placeholder="https://instagram.com/reel/…" />
+      </label>
+      <label>Notes
+        <textarea id="fNotes" rows="2" placeholder="Shoot notes, file name, pending kaam…"></textarea>
+      </label>
+      <div class="modal-actions">
+        <button class="btn danger hidden" id="deleteBtn" type="button">Delete</button>
+        <button class="btn ghost hidden" id="duplicateBtn" type="button">Duplicate</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" id="cancelBtn" type="button">Cancel</button>
+        <button class="btn primary" type="submit">Save Post</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

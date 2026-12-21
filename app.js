@@ -374,7 +374,6 @@ $("importFile").addEventListener("change", async (e) => {
 
 /* ---------- Login / Sign up (saved in this browser) ---------- */
 const USERS_KEY = "contenttrack.users.v1";
-const SESSION_KEY = "contenttrack.session.v1";
 const getUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; } };
 const setUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
 
@@ -423,7 +422,6 @@ function authError(id, msg) {
 
 function enterApp(user) {
   currentUser = user;
-  localStorage.setItem(SESSION_KEY, user.id);
   loadPosts(); save();
   $("userName").textContent = user.name;
   if (user.avatar) {
@@ -474,7 +472,6 @@ $("loginForm").addEventListener("submit", async (e) => {
 });
 
 $("logoutBtn").addEventListener("click", () => {
-  localStorage.removeItem(SESSION_KEY);
   currentUser = null; posts = [];
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");
@@ -483,9 +480,9 @@ $("logoutBtn").addEventListener("click", () => {
 });
 
 (function initAuth() {
-  const sessionId = localStorage.getItem(SESSION_KEY);
-  const user = getUsers().find((u) => u.id === sessionId);
-  if (user) enterApp(user);
-  else showAuthTab(getUsers().length === 0);
+  // Always show login / sign up first. The dashboard opens only after login.
+  const users = getUsers();
+  showAuthTab(users.length === 0);
+  if (users.length) $("loginEmail").value = users[users.length - 1].email;
 })();
 

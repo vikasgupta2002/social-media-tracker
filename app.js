@@ -440,30 +440,27 @@ function enterApp(user) {
 }
 
 let pendingSignup = null;
-let otpState = null; // { hash, salt, expiresAt, attempts }
 let otpCooldownUntil = 0;
 
-function otpConfigured() {
-  const c = window.CONTENTTRACK_OTP || {};
-  return Boolean(c.publicKey && c.serviceId && c.templateId && window.emailjs);
+function supabaseClient() {
+  const c = window.CONTENTTRACK_SUPABASE || {};
+  if (!c.url || !c.anonKey || !window.supabase) return null;
+  if (!supabaseClient._client) {
+    supabaseClient._client = window.supabase.createClient(c.url, c.anonKey);
+  }
+  return supabaseClient._client;
 }
-
-async function sendOtp() {
-  const code = String(Math.floor(100000 + Math.random() * 900000));
-  const salt = uid() + uid();
-  otpState = { hash: await hashPassword(code, salt), salt,
-    expiresAt: Date.now() + 10 * 60 * 1000, attempts: 0 };
-  const c = window.CONTENTTRACK_OTP;
-  window.emailjs.init({ publicKey: c.publicKey });
-  await window.emailjs.send(c.serviceId, c.templateId, {
-    to_email: pendingSignup.email,
-    user_name: pendingSignup.name,
-    otp_code: code,
-    app_name: "ContentTrack",
-  });
-  otpCooldownUntil = Date.now() + 60 * 1000;
-  tickOtpTimer();
-}
+const avatarStore = {
+  get(email) { try { return (JSON.parse(localStorage.getItem("contenttrack.avatars.v1")) || {})[email] || ""; } catch { return ""; } },
+  set(email, avatar) {
+    if (!avatar) return;
+    try {
+      const all = JSON.parse(localStorage.getItem("contenttrack.avatars.v1")) || {};
+      all[email] = avatar;
+      localStorage.setItem("contenttrack.avatars.v1", JSON.stringify(all));
+    } catch {}
+  },
+};
 
 function tickOtpTimer() {
   const left = Math.ceil((otpCooldownUntil - Date.now()) / 1000);
@@ -478,22 +475,23 @@ $("signupForm").addEventListener("submit", async (e) => {
   const name = $("signupName").value.trim();
   const email = $("signupEmail").value.trim().toLowerCase();
   const password = $("signupPassword").value;
-  if (getUsers().some((u) => u.email === email)) {
+  const sb = supabaseClient();
+  if (!sb) {
+    authError("signupError", "Gmail OTP is not connected yet. Please try again shortly.");
+    return;
+  }
+  const { data, error } = await sb.auth.signUp({
+    email, password,
+    options: { data: { full_name: name } },
+  });
+  if (error) { authError("signupError", error.message); return; }
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
     authError("signupError", "An account with this email already exists. Please log in.");
     return;
   }
-  if (!otpConfigured()) {
-    authError("signupError",
-      "Gmail OTP is not connected yet. Connect the email service first, then sign up.");
-    return;
-  }
-  pendingSignup = { name, email, password, avatar: pendingAvatar };
-  try {
-    await sendOtp();
-  } catch {
-    authError("signupError", "Could not send the OTP email. Please check the email and try again.");
-    return;
-  }
+  pendingSignup = { name, email, avatar: pendingAvatar };
+  avatarStore.set(email, pendingAvatar);
+  otpCooldownUntil = Date.now() + 60 * 1000;
   $("otpEmail").textContent = email;
   $("otpCode").value = "";
   authError("otpError", "");
@@ -502,38 +500,29 @@ $("signupForm").addEventListener("submit", async (e) => {
   $("signupForm").classList.add("hidden");
   $("loginForm").classList.add("hidden");
   $("otpForm").classList.remove("hidden");
+  tickOtpTimer();
   setTimeout(() => $("otpCode").focus(), 50);
 });
 
 $("otpForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   authError("otpError", "");
-  if (!pendingSignup || !otpState) return;
-  if (Date.now() > otpState.expiresAt) {
-    authError("otpError", "This code has expired. Please resend a new code.");
+  if (!pendingSignup) return;
+  const sb = supabaseClient();
+  const { data, error } = await sb.auth.verifyOtp({
+    email: pendingSignup.email,
+    token: $("otpCode").value.trim(),
+    type: "signup",
+  });
+  if (error || !data.user) {
+    authError("otpError", "Wrong or expired code. Please check your Gmail and try again.");
     return;
   }
-  if (++otpState.attempts > 5) {
-    authError("otpError", "Too many wrong attempts. Please resend a new code.");
-    otpState.expiresAt = 0;
-    return;
-  }
-  const code = $("otpCode").value.trim();
-  if ((await hashPassword(code, otpState.salt)) !== otpState.hash) {
-    authError("otpError", "Wrong code. Please check your Gmail and try again.");
-    return;
-  }
-  const users = getUsers();
-  if (users.some((u) => u.email === pendingSignup.email)) {
-    authError("otpError", "An account with this email already exists. Please log in.");
-    return;
-  }
-  const salt = uid() + uid();
-  const user = { id: uid(), name: pendingSignup.name, email: pendingSignup.email,
-    salt, passHash: await hashPassword(pendingSignup.password, salt),
-    avatar: pendingSignup.avatar, emailVerified: true };
-  users.push(user); setUsers(users);
-  pendingSignup = null; otpState = null;
+  const user = { id: data.user.id,
+    name: data.user.user_metadata?.full_name || pendingSignup.name,
+    email: pendingSignup.email,
+    avatar: pendingSignup.avatar || avatarStore.get(pendingSignup.email) };
+  pendingSignup = null;
   toast(`Welcome, ${user.name.split(" ")[0]}! Email confirmed.`);
   enterApp(user);
 });
@@ -541,13 +530,14 @@ $("otpForm").addEventListener("submit", async (e) => {
 $("otpResend").addEventListener("click", async () => {
   if (!pendingSignup || Date.now() < otpCooldownUntil) return;
   authError("otpError", "");
-  try {
-    await sendOtp();
-    $("otpSuccess").textContent = "New code sent. Check your Gmail inbox and spam folder.";
-    $("otpSuccess").classList.remove("hidden");
-  } catch {
-    authError("otpError", "Could not resend the code. Please try again.");
-  }
+  const { error } = await supabaseClient().auth.resend({
+    type: "signup", email: pendingSignup.email,
+  });
+  if (error) { authError("otpError", error.message); return; }
+  otpCooldownUntil = Date.now() + 60 * 1000;
+  tickOtpTimer();
+  $("otpSuccess").textContent = "New code sent. Check your Gmail inbox and spam folder.";
+  $("otpSuccess").classList.remove("hidden");
 });
 
 $("otpBack").addEventListener("click", () => showAuthTab(true));
@@ -557,6 +547,23 @@ $("loginForm").addEventListener("submit", async (e) => {
   authError("loginError", "");
   const email = $("loginEmail").value.trim().toLowerCase();
   const password = $("loginPassword").value;
+  const sb = supabaseClient();
+  if (sb) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (!error && data.user) {
+      const user = { id: data.user.id,
+        name: data.user.user_metadata?.full_name || email.split("@")[0],
+        email, avatar: avatarStore.get(email) };
+      toast(`Welcome back, ${user.name.split(" ")[0]}!`);
+      enterApp(user);
+      return;
+    }
+    if (error && /confirm/i.test(error.message)) {
+      authError("loginError", "Please confirm your email first. Sign up again to get a new code.");
+      return;
+    }
+  }
+  // Fallback for accounts created before Gmail OTP was connected.
   const user = getUsers().find((u) => u.email === email);
   if (!user || (await hashPassword(password, user.salt)) !== user.passHash) {
     authError("loginError", "Wrong email or password. If you are new, please sign up first.");
@@ -566,7 +573,8 @@ $("loginForm").addEventListener("submit", async (e) => {
   enterApp(user);
 });
 
-$("logoutBtn").addEventListener("click", () => {
+$("logoutBtn").addEventListener("click", async () => {
+  try { await supabaseClient()?.auth.signOut(); } catch {}
   currentUser = null; posts = [];
   $("appView").classList.add("hidden");
   $("authView").classList.remove("hidden");

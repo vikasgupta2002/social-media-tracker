@@ -1,9 +1,6 @@
-// Gmail OTP email service (EmailJS).
-// Fill these three values after connecting Gmail in EmailJS:
-// Dashboard -> Email Services (service ID), Email Templates (template ID),
-// Account -> General (public key). The template must use {{otp_code}} and {{to_email}}.
-window.CONTENTTRACK_OTP = {
-  publicKey: "",
-  serviceId: "",
-  templateId: "",
+// Supabase project for Gmail OTP confirmation + user database.
+// The publishable key is a public client key; user passwords are never stored in this repo.
+window.CONTENTTRACK_SUPABASE = {
+  url: "https://obnqkqiscfnabmpvfgwi.supabase.co",
+  anonKey: "sb_publishable_2fVaApL-bUq4oKh21-dGQA_E1d9iUEW",
 };

@@ -4,11 +4,77 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>ContentTrack — Social Media Manager</title>
-<meta name="description" content="Track what you uploaded, what is scheduled, and what you are planning next — across Instagram, Facebook, YouTube and more." />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%236d5cff'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>" />
+<meta name="description" content="Plan, schedule, and track every post in one place." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>C</text></svg>" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+
+<!-- ============ LOGIN / SIGN UP ============ -->
+<section id="authView" class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-image">
+      <img src="login-image.svg" alt="Content calendar with published, scheduled and planned posts" />
+      <h2>Plan, schedule, and track<br />every post in one place.</h2>
+      <p>Know what you uploaded, what is scheduled, and what you are planning next.</p>
+    </div>
+    <div class="auth-form-side">
+      <div class="brand">
+        <div class="logo">C</div>
+        <div>
+          <h1>ContentTrack</h1>
+          <p>Social Media Manager</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin" type="button">Log in</button>
+        <button class="auth-tab" id="tabSignup" type="button">Sign up</button>
+      </div>
+
+      <form id="loginForm">
+        <label>Email
+          <input id="loginEmail" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </label>
+        <label>Password
+          <input id="loginPassword" type="password" required placeholder="Your password" autocomplete="current-password" />
+        </label>
+        <p class="form-error hidden" id="loginError"></p>
+        <button class="btn primary full" type="submit">Log in</button>
+        <p class="auth-note">New here? <button class="link-btn" id="goSignup" type="button">Create an account</button></p>
+      </form>
+
+      <form id="signupForm" class="hidden">
+        <div class="avatar-picker">
+          <img id="avatarPreview" class="avatar-preview hidden" alt="Profile preview" />
+          <div id="avatarPlaceholder" class="avatar-placeholder">+</div>
+          <div>
+            <label class="btn ghost small" for="avatarInput">Add profile image</label>
+            <input id="avatarInput" type="file" accept="image/*" hidden />
+            <p class="hint">Optional. JPG or PNG.</p>
+          </div>
+        </div>
+        <label>Full name
+          <input id="signupName" required placeholder="Your name" autocomplete="name" />
+        </label>
+        <label>Email
+          <input id="signupEmail" type="email" required placeholder="you@example.com" autocomplete="email" />
+        </label>
+        <label>Password
+          <input id="signupPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+        </label>
+        <p class="form-error hidden" id="signupError"></p>
+        <button class="btn primary full" type="submit">Create account</button>
+        <p class="auth-note">Already have an account? <button class="link-btn" id="goLogin" type="button">Log in</button></p>
+      </form>
+
+      <p class="auth-foot">Your account and posts are saved in this browser on this device.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APP ============ -->
+<div id="appView" class="hidden">
 <header class="topbar">
   <div class="brand">
     <div class="logo">C</div>
@@ -21,6 +87,12 @@
     <button class="btn ghost" id="importBtn" type="button">Import</button>
     <button class="btn ghost" id="exportBtn" type="button">Export</button>
     <button class="btn primary" id="newPostBtn" type="button">+ New Post</button>
+    <div class="user-chip">
+      <img id="userAvatar" class="user-avatar hidden" alt="Profile" />
+      <span id="userInitial" class="user-initial">U</span>
+      <span id="userName" class="user-name"></span>
+      <button class="link-btn" id="logoutBtn" type="button">Log out</button>
+    </div>
     <input type="file" id="importFile" accept=".json,application/json" hidden />
   </div>
 </header>
@@ -28,12 +100,12 @@
 <main class="wrap">
   <section class="hero">
     <div>
-      <h2>Kya upload hua, kya scheduled hai,<br />aur kya plan hai — sab ek jagah.</h2>
-      <p>Track every post across Instagram, Facebook, YouTube, LinkedIn, X and TikTok. Your data stays in your browser — no login, no server.</p>
-      <p class="howto"><b>Khud use karo:</b> 1) “+ New Post” dabao &nbsp;→&nbsp; 2) Title, platform, date aur status bharo &nbsp;→&nbsp; 3) Board par card drag karke Idea → Planned → Scheduled → Published le jao.</p>
+      <h2>Plan, schedule, and track every post in one place.</h2>
+      <p>Know what you uploaded, what is scheduled, and what you are planning next — across Instagram, Facebook, YouTube, LinkedIn, X and TikTok.</p>
+      <p class="howto"><b>How to use:</b> 1) Click “+ New Post” &nbsp;→&nbsp; 2) Add title, platform, date and status &nbsp;→&nbsp; 3) Drag the card on the board from Idea → Planned → Scheduled → Published.</p>
     </div>
     <div class="next-up card">
-      <h3>⏭ Next up</h3>
+      <h3>Next up</h3>
       <div id="nextUp"></div>
     </div>
   </section>
@@ -42,9 +114,9 @@
 
   <section class="toolbar card">
     <div class="views" role="tablist">
-      <button class="view-btn active" data-view="board" type="button">▦ Board</button>
-      <button class="view-btn" data-view="calendar" type="button">▤ Calendar</button>
-      <button class="view-btn" data-view="list" type="button">☰ All Posts</button>
+      <button class="view-btn active" data-view="board" type="button">Board</button>
+      <button class="view-btn" data-view="calendar" type="button">Calendar</button>
+      <button class="view-btn" data-view="list" type="button">All Posts</button>
     </div>
     <div class="filters">
       <input id="searchInput" type="search" placeholder="Search title, client, caption…" />
@@ -75,7 +147,7 @@
       </div>
     </div>
     <div class="calendar card" id="calendarGrid"></div>
-    <p class="hint">Tip: kisi bhi date par click karo — usi date ke liye new post ban jayega.</p>
+    <p class="hint">Tip: click any date to create a post for that day.</p>
   </section>
 
   <section id="listView" class="view hidden">
@@ -87,15 +159,16 @@
         </tr></thead>
         <tbody id="listBody"></tbody>
       </table>
-      <div id="listEmpty" class="empty hidden">No posts match. “+ New Post” se pehla post add karo.</div>
+      <div id="listEmpty" class="empty hidden">No posts yet. Click “+ New Post” to add your first post.</div>
     </div>
   </section>
 
   <footer>
     <span>ContentTrack by Vikas Kumar Gupta</span>
-    <span>Data saved locally in this browser · Export regularly for backup</span>
+    <span>Your posts are saved in this browser · Export regularly for backup</span>
   </footer>
 </main>
+</div>
 
 <!-- Add / Edit modal -->
 <div class="modal-backdrop hidden" id="modalBackdrop">
@@ -128,33 +201,33 @@
       <div class="grid3">
         <label>Status
           <select id="fStatus">
-            <option value="idea">💡 Idea</option>
-            <option value="planned">🗓 Planned</option>
-            <option value="editing">✂️ Editing</option>
-            <option value="ready">✅ Ready</option>
-            <option value="scheduled">⏰ Scheduled</option>
-            <option value="published">🚀 Published</option>
+            <option value="idea">Idea</option>
+            <option value="planned">Planned</option>
+            <option value="editing">Editing</option>
+            <option value="ready">Ready</option>
+            <option value="scheduled">Scheduled</option>
+            <option value="published">Published</option>
           </select>
         </label>
         <label>Date <input id="fDate" type="date" /></label>
         <label>Time <input id="fTime" type="time" value="17:00" /></label>
       </div>
       <label>Caption
-        <textarea id="fCaption" rows="3" placeholder="Caption yaha paste karo…"></textarea>
+        <textarea id="fCaption" rows="3" placeholder="Paste your caption here…"></textarea>
       </label>
       <div class="grid2">
         <label>Hashtags
-          <input id="fHashtags" placeholder="#LocalSEO #ReelsIndia" />
+          <input id="fHashtags" placeholder="#LocalSEO #Reels" />
         </label>
         <label>CTA keyword
-          <input id="fCta" placeholder="e.g. GOOGLE" />
+          <input id="fCta" placeholder="e.g. GUIDE" />
         </label>
       </div>
       <label>Published link
         <input id="fLink" type="url" placeholder="https://instagram.com/reel/…" />
       </label>
       <label>Notes
-        <textarea id="fNotes" rows="2" placeholder="Shoot notes, file name, pending kaam…"></textarea>
+        <textarea id="fNotes" rows="2" placeholder="Shoot notes, file name, pending work…"></textarea>
       </label>
       <div class="modal-actions">
         <button class="btn danger hidden" id="deleteBtn" type="button">Delete</button>

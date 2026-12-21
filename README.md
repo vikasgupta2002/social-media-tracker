@@ -1,7 +1,7 @@
 # ContentTrack — Social Media Manager
 
 A free, no-login platform to track social media work end to end:
-**kya upload hua, kya scheduled hai, aur kya plan hai — sab ek jagah.**
+**Plan, schedule, and track every post in one place.**
 
 Built for Vikas Kumar Gupta (social media manager / video editor).
 
@@ -9,6 +9,7 @@ Built for Vikas Kumar Gupta (social media manager / video editor).
 https://vikasgupta2002.github.io/social-media-tracker/
 
 ## Features
+- **Log in / Sign up** — with profile image; each account has its own posts
 - **Board view** — Idea → Planned → Editing → Ready → Scheduled → Published, with drag & drop
 - **Calendar view** — month planning; click any date to add a post for that day
 - **All Posts list** — searchable table of everything
@@ -21,7 +22,7 @@ https://vikasgupta2002.github.io/social-media-tracker/
 - **Duplicate & one-tap “Published”** marking
 
 ## Data & privacy
-No login, no server, no database. All posts are stored in your own browser
+No server and no database. Your account (password stored hashed) and posts are stored in your own browser
 (`localStorage`) on your device. Anyone with the link can open the tool,
 but they cannot see your posts. Use **Export** regularly to keep a backup,
 and **Import** to restore it or move to another device/browser.

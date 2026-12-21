@@ -3,12 +3,12 @@
 const STORAGE_KEY = "contenttrack.posts.v2";
 const PLATFORMS = ["Instagram", "Facebook", "YouTube", "LinkedIn", "X", "TikTok"];
 const STATUSES = [
-  { id: "idea",      label: "💡 Idea",      color: "#a855f7" },
-  { id: "planned",   label: "🗓 Planned",   color: "#3b82f6" },
-  { id: "editing",   label: "✂️ Editing",   color: "#f59e0b" },
-  { id: "ready",     label: "✅ Ready",     color: "#00b8d9" },
-  { id: "scheduled", label: "⏰ Scheduled", color: "#ec4899" },
-  { id: "published", label: "🚀 Published", color: "#22c55e" },
+  { id: "idea",      label: "Idea",      color: "#7c3aed" },
+  { id: "planned",   label: "Planned",   color: "#2563eb" },
+  { id: "editing",   label: "Editing",   color: "#d97706" },
+  { id: "ready",     label: "Ready",     color: "#0891b2" },
+  { id: "scheduled", label: "Scheduled", color: "#db2777" },
+  { id: "published", label: "Published", color: "#16a34a" },
 ];
 const statusOf = (id) => STATUSES.find((s) => s.id === id) || STATUSES[0];
 const $ = (id) => document.getElementById(id);
@@ -37,18 +37,27 @@ const fmtTime = (t) => {
 
 function seedPosts() { return []; } // clean start — user adds everything himself
 
-let posts;
-try {
-  const raw = localStorage.getItem(STORAGE_KEY);
-  posts = raw ? JSON.parse(raw) : seedPosts();
-  if (!Array.isArray(posts)) posts = seedPosts();
-} catch { posts = seedPosts(); }
+let posts = [];
+let currentUser = null;
+const postsKey = () => `${STORAGE_KEY}.${currentUser.id}`;
+function loadPosts() {
+  try {
+    const raw = localStorage.getItem(postsKey());
+    if (raw) { posts = JSON.parse(raw); }
+    else {
+      // First sign-up claims any posts saved before login existed.
+      const legacy = localStorage.getItem(STORAGE_KEY);
+      posts = legacy ? JSON.parse(legacy) : seedPosts();
+      if (legacy) localStorage.removeItem(STORAGE_KEY);
+    }
+    if (!Array.isArray(posts)) posts = [];
+  } catch { posts = []; }
+}
 
 let currentView = "board";
 let calCursor = new Date(); calCursor.setDate(1);
 
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(posts)); }
-save();
+function save() { if (currentUser) localStorage.setItem(postsKey(), JSON.stringify(posts)); }
 
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
@@ -84,12 +93,12 @@ function renderStats() {
   const t = todayStr();
   const weekEnd = offsetDate(7);
   const cards = [
-    ["#eef1ff", posts.length, "Total posts tracked"],
-    ["#22c55e", posts.filter((p) => p.status === "published").length, "🚀 Published / uploaded"],
-    ["#ec4899", posts.filter((p) => p.status === "scheduled").length, "⏰ Scheduled"],
-    ["#3b82f6", posts.filter((p) => ["idea", "planned"].includes(p.status)).length, "🗓 Planned + ideas"],
-    ["#f59e0b", posts.filter((p) => p.date >= t && p.date <= weekEnd && p.status !== "published").length, "📅 Next 7 days"],
-    ["#ef4444", posts.filter(isOverdue).length, "⚠️ Overdue (date nikal gayi)"],
+    ["#111827", posts.length, "Total posts tracked"],
+    ["#22c55e", posts.filter((p) => p.status === "published").length, "Published / uploaded"],
+    ["#ec4899", posts.filter((p) => p.status === "scheduled").length, "Scheduled"],
+    ["#3b82f6", posts.filter((p) => ["idea", "planned"].includes(p.status)).length, "Planned + ideas"],
+    ["#f59e0b", posts.filter((p) => p.date >= t && p.date <= weekEnd && p.status !== "published").length, "Next 7 days"],
+    ["#ef4444", posts.filter(isOverdue).length, "Overdue"],
   ];
   $("stats").innerHTML = cards.map(([color, n, label]) =>
     `<div class="stat"><b style="color:${color}">${n}</b><span>${label}</span></div>`).join("");
@@ -108,7 +117,7 @@ function renderNextUp() {
       <div><h4>${esc(p.title)}</h4>
       <p>${esc(p.client || "No client")} · ${fmtTime(p.time)} · ${statusOf(p.status).label}</p></div>
     </div>`;
-  }).join("") : `<div class="empty">Kuch upcoming nahi hai. “+ New Post” se next post plan karo.</div>`;
+  }).join("") : `<div class="empty">Nothing upcoming. Click “+ New Post” to plan your next post.</div>`;
 }
 
 function renderBoard(list) {
@@ -120,18 +129,18 @@ function renderBoard(list) {
         <article class="post-card" draggable="true" data-id="${p.id}">
           <h4>${esc(p.title)}</h4>
           <div class="meta">
-            ${p.client ? `🏷 ${esc(p.client)}<br>` : ""}
-            <span class="${isOverdue(p) ? "overdue" : ""}">📅 ${fmtDate(p.date)}${p.time ? " · " + fmtTime(p.time) : ""}${isOverdue(p) ? " · OVERDUE" : ""}</span><br>
-            🎬 ${esc(p.type || "Post")}${p.cta ? ` · CTA: <b>${esc(p.cta)}</b>` : ""}
+            ${p.client ? `${esc(p.client)}<br>` : ""}
+            <span class="${isOverdue(p) ? "overdue" : ""}">${fmtDate(p.date)}${p.time ? " · " + fmtTime(p.time) : ""}${isOverdue(p) ? " · OVERDUE" : ""}</span><br>
+            ${esc(p.type || "Post")}${p.cta ? ` · CTA: <b>${esc(p.cta)}</b>` : ""}
           </div>
           ${badges(p)}
           <div class="card-actions">
             <button class="mini" data-edit="${p.id}" type="button">Edit</button>
             ${p.status !== "published"
-              ? `<button class="mini" data-publish="${p.id}" type="button">🚀 Published</button>`
+              ? `<button class="mini" data-publish="${p.id}" type="button">Mark published</button>`
               : (p.link ? `<a class="mini" style="text-align:center;text-decoration:none" href="${esc(p.link)}" target="_blank" rel="noopener">Open ↗</a>` : "")}
           </div>
-        </article>`).join("") || `<div class="empty">Yaha kuch nahi hai.</div>`}
+        </article>`).join("") || `<div class="empty">Nothing here yet.</div>`}
     </div>`;
   }).join("");
 
@@ -215,7 +224,7 @@ function render() {
   document.querySelectorAll("[data-publish]").forEach((el) => {
     el.addEventListener("click", () => {
       const post = posts.find((p) => p.id === el.dataset.publish);
-      if (post) { post.status = "published"; save(); render(); toast("🚀 Published mark ho gaya!"); }
+      if (post) { post.status = "published"; save(); render(); toast("Marked as published"); }
     });
   });
 }
@@ -270,25 +279,25 @@ $("postForm").addEventListener("submit", (e) => {
   if (id) {
     const post = posts.find((p) => p.id === id);
     Object.assign(post, data); 
-    toast("✅ Post updated");
+    toast("Post updated");
   } else {
     posts.push({ id: uid(), ...data });
-    toast("✅ Post add ho gaya");
+    toast("Post added");
   }
   save(); closeModal(); render();
 });
 
 $("deleteBtn").addEventListener("click", () => {
   const id = $("fId").value;
-  if (!confirm("Ye post delete kar dein?")) return;
+  if (!confirm("Delete this post?")) return;
   posts = posts.filter((p) => p.id !== id);
-  save(); closeModal(); render(); toast("🗑 Post deleted");
+  save(); closeModal(); render(); toast("Post deleted");
 });
 $("duplicateBtn").addEventListener("click", () => {
   const post = posts.find((p) => p.id === $("fId").value);
   if (!post) return;
   posts.push({ ...JSON.parse(JSON.stringify(post)), id: uid(), title: post.title + " (copy)", status: "planned" });
-  save(); closeModal(); render(); toast("📋 Duplicate ban gaya — Planned mein hai");
+  save(); closeModal(); render(); toast("Duplicated — moved to Planned");
 });
 $("newPostBtn").addEventListener("click", () => openModal());
 $("closeModal").addEventListener("click", closeModal);
@@ -321,7 +330,7 @@ function download(name, content, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 $("exportBtn").addEventListener("click", () => {
-  const choice = confirm("OK = JSON backup download karo (import ke liye best)\nCancel = CSV download karo (Excel / Sheets ke liye)");
+  const choice = confirm("OK = download JSON backup (best for import)\nCancel = download CSV (for Excel / Sheets)");
   if (choice) {
     download(`contenttrack-backup-${todayStr()}.json`,
       JSON.stringify({ app: "ContentTrack", exportedAt: new Date().toISOString(), posts }, null, 2),
@@ -333,7 +342,7 @@ $("exportBtn").addEventListener("click", () => {
     const csv = rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     download(`contenttrack-${todayStr()}.csv`, csv, "text/csv");
   }
-  toast("⬇ Export download ho gaya");
+  toast("Export downloaded");
 });
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", async (e) => {
@@ -354,12 +363,129 @@ $("importFile").addEventListener("change", async (e) => {
     const fresh = clean.filter((p) => !existingIds.has(p.id));
     posts = posts.concat(fresh);
     save(); render();
-    toast(`✅ ${fresh.length} posts import ho gaye`);
+    toast(`${fresh.length} posts imported`);
   } catch {
-    alert("Import fail hua — ye ContentTrack ki JSON file nahi lagti.");
+    alert("Import failed — this does not look like a ContentTrack JSON file.");
   }
   e.target.value = "";
 });
 
 
-render();
+
+/* ---------- Login / Sign up (saved in this browser) ---------- */
+const USERS_KEY = "contenttrack.users.v1";
+const SESSION_KEY = "contenttrack.session.v1";
+const getUsers = () => { try { return JSON.parse(localStorage.getItem(USERS_KEY)) || []; } catch { return []; } };
+const setUsers = (u) => localStorage.setItem(USERS_KEY, JSON.stringify(u));
+
+async function hashPassword(password, salt) {
+  const data = new TextEncoder().encode(`${salt}:${password}`);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+let pendingAvatar = "";
+$("avatarInput").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const size = 256;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    const scale = Math.max(size / img.width, size / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    pendingAvatar = canvas.toDataURL("image/jpeg", 0.85);
+    $("avatarPreview").src = pendingAvatar;
+    $("avatarPreview").classList.remove("hidden");
+    $("avatarPlaceholder").classList.add("hidden");
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+function showAuthTab(signup) {
+  $("loginForm").classList.toggle("hidden", signup);
+  $("signupForm").classList.toggle("hidden", !signup);
+  $("tabLogin").classList.toggle("active", !signup);
+  $("tabSignup").classList.toggle("active", signup);
+}
+$("tabLogin").addEventListener("click", () => showAuthTab(false));
+$("tabSignup").addEventListener("click", () => showAuthTab(true));
+$("goSignup").addEventListener("click", () => showAuthTab(true));
+$("goLogin").addEventListener("click", () => showAuthTab(false));
+
+function authError(id, msg) {
+  const el = $(id); el.textContent = msg; el.classList.toggle("hidden", !msg);
+}
+
+function enterApp(user) {
+  currentUser = user;
+  localStorage.setItem(SESSION_KEY, user.id);
+  loadPosts(); save();
+  $("userName").textContent = user.name;
+  if (user.avatar) {
+    $("userAvatar").src = user.avatar;
+    $("userAvatar").classList.remove("hidden");
+    $("userInitial").classList.add("hidden");
+  } else {
+    $("userInitial").textContent = (user.name || "U").trim().charAt(0).toUpperCase();
+    $("userInitial").classList.remove("hidden");
+    $("userAvatar").classList.add("hidden");
+  }
+  $("authView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  render();
+}
+
+$("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authError("signupError", "");
+  const name = $("signupName").value.trim();
+  const email = $("signupEmail").value.trim().toLowerCase();
+  const password = $("signupPassword").value;
+  const users = getUsers();
+  if (users.some((u) => u.email === email)) {
+    authError("signupError", "An account with this email already exists. Please log in.");
+    return;
+  }
+  const salt = uid() + uid();
+  const user = { id: uid(), name, email, salt,
+    passHash: await hashPassword(password, salt), avatar: pendingAvatar };
+  users.push(user); setUsers(users);
+  toast(`Welcome, ${name.split(" ")[0]}!`);
+  enterApp(user);
+});
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  authError("loginError", "");
+  const email = $("loginEmail").value.trim().toLowerCase();
+  const password = $("loginPassword").value;
+  const user = getUsers().find((u) => u.email === email);
+  if (!user || (await hashPassword(password, user.salt)) !== user.passHash) {
+    authError("loginError", "Wrong email or password. If you are new, please sign up first.");
+    return;
+  }
+  toast(`Welcome back, ${user.name.split(" ")[0]}!`);
+  enterApp(user);
+});
+
+$("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem(SESSION_KEY);
+  currentUser = null; posts = [];
+  $("appView").classList.add("hidden");
+  $("authView").classList.remove("hidden");
+  showAuthTab(false);
+  toast("Logged out");
+});
+
+(function initAuth() {
+  const sessionId = localStorage.getItem(SESSION_KEY);
+  const user = getUsers().find((u) => u.id === sessionId);
+  if (user) enterApp(user);
+  else showAuthTab(getUsers().length === 0);
+})();
+

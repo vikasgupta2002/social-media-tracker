@@ -1,6 +1,6 @@
 "use strict";
 
-const STORAGE_KEY = "contenttrack.posts.v1";
+const STORAGE_KEY = "contenttrack.posts.v2";
 const PLATFORMS = ["Instagram", "Facebook", "YouTube", "LinkedIn", "X", "TikTok"];
 const STATUSES = [
   { id: "idea",      label: "💡 Idea",      color: "#a855f7" },
@@ -35,26 +35,7 @@ const fmtTime = (t) => {
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${suffix}`;
 };
 
-function seedPosts() {
-  return [
-    { id: uid(), sample: true, title: "Sample: Published Reel — apna real post add karke ise delete kar do",
-      client: "Sample Brand", type: "Reel", platforms: ["Instagram", "Facebook", "YouTube"],
-      status: "published", date: offsetDate(-2), time: "17:00", caption: "", hashtags: "#sample",
-      cta: "", link: "", notes: "Sample data — footer se “Clear sample data” dabakar saaf kar sakte ho." },
-    { id: uid(), sample: true, title: "Sample: Kal ke liye scheduled post",
-      client: "Sample Brand", type: "Short", platforms: ["Instagram", "YouTube"],
-      status: "scheduled", date: offsetDate(1), time: "17:00", caption: "", hashtags: "",
-      cta: "", link: "", notes: "" },
-    { id: uid(), sample: true, title: "Sample: Next week ka planned idea",
-      client: "Sample Brand", type: "Carousel", platforms: ["Instagram", "LinkedIn"],
-      status: "planned", date: offsetDate(5), time: "11:00", caption: "", hashtags: "",
-      cta: "", link: "", notes: "Shoot / design pending." },
-    { id: uid(), sample: true, title: "Sample: Editing mein chal raha video",
-      client: "Sample Brand", type: "Video", platforms: ["YouTube"],
-      status: "editing", date: offsetDate(3), time: "18:00", caption: "", hashtags: "",
-      cta: "", link: "", notes: "" },
-  ];
-}
+function seedPosts() { return []; } // clean start — user adds everything himself
 
 let posts;
 try {
@@ -288,7 +269,7 @@ $("postForm").addEventListener("submit", (e) => {
   if (!data.title) return;
   if (id) {
     const post = posts.find((p) => p.id === id);
-    Object.assign(post, data); delete post.sample;
+    Object.assign(post, data); 
     toast("✅ Post updated");
   } else {
     posts.push({ id: uid(), ...data });
@@ -380,11 +361,5 @@ $("importFile").addEventListener("change", async (e) => {
   e.target.value = "";
 });
 
-$("clearSamplesBtn").addEventListener("click", () => {
-  if (!posts.some((p) => p.sample)) { toast("Sample data pehle se clear hai"); return; }
-  if (!confirm("Sample posts delete kar dein? Tumhare real posts safe rahenge.")) return;
-  posts = posts.filter((p) => !p.sample);
-  save(); render(); toast("🧹 Sample data clear ho gaya");
-});
 
 render();
